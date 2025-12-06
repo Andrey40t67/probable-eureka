@@ -1,0 +1,536 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>🎤 ОРИ НА УРОКЕ - Zoom Edition</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Arial, sans-serif;
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+            min-height: 100vh;
+            color: #fff;
+            overflow: hidden;
+        }
+        
+        .zoom-header {
+            background: #232323;
+            padding: 10px 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1px solid #3a3a3a;
+        }
+        
+        .zoom-logo {
+            font-size: 24px;
+            font-weight: bold;
+            color: #2d8cff;
+        }
+        
+        .meeting-info {
+            color: #aaa;
+            font-size: 14px;
+        }
+        
+        .game-container {
+            display: flex;
+            flex-direction: column;
+            height: calc(100vh - 60px);
+            padding: 20px;
+        }
+        
+        .video-grid {
+            display: grid;
+            grid-template-columns: 2fr 1fr;
+            gap: 15px;
+            flex: 1;
+            max-height: 70vh;
+        }
+        
+        .video-box {
+            background: #2d2d2d;
+            border-radius: 12px;
+            position: relative;
+            overflow: hidden;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border: 3px solid transparent;
+            transition: all 0.3s;
+        }
+        
+        .video-box.speaking {
+            border-color: #00ff88;
+            box-shadow: 0 0 20px rgba(0, 255, 136, 0.4);
+        }
+        
+        .teacher-box {
+            background: linear-gradient(180deg, #3d3d5c 0%, #2d2d4c 100%);
+        }
+        
+        .teacher-avatar {
+            font-size: 150px;
+            transition: transform 0.5s ease;
+        }
+        
+        .teacher-avatar.looking {
+            animation: stare 0.3s ease;
+        }
+        
+        .teacher-avatar.away {
+            transform: rotate(-30deg) translateX(-30px);
+            opacity: 0.7;
+        }
+        
+        @keyframes stare {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.1); }
+        }
+        
+        .name-tag {
+            position: absolute;
+            bottom: 10px;
+            left: 10px;
+            background: rgba(0,0,0,0.7);
+            padding: 5px 12px;
+            border-radius: 5px;
+            font-size: 14px;
+        }
+        
+        .student-box {
+            background: linear-gradient(180deg, #1e3a5f 0%, #152238 100%);
+        }
+        
+        .student-avatar {
+            font-size: 80px;
+        }
+        
+        .status-indicator {
+            position: absolute;
+            top: 15px;
+            right: 15px;
+            padding: 8px 16px;
+            border-radius: 20px;
+            font-weight: bold;
+            font-size: 16px;
+            animation: pulse 1s infinite;
+        }
+        
+        .status-indicator.safe {
+            background: #00c851;
+            color: #fff;
+        }
+        
+        .status-indicator.danger {
+            background: #ff4444;
+            color: #fff;
+        }
+        
+        @keyframes pulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+        }
+        
+        .game-panel {
+            margin-top: 15px;
+            display: grid;
+            grid-template-columns: 1fr 1fr 1fr;
+            gap: 15px;
+        }
+        
+        .stat-box {
+            background: rgba(255,255,255,0.1);
+            border-radius: 10px;
+            padding: 15px;
+            text-align: center;
+        }
+        
+        .stat-label {
+            font-size: 12px;
+            color: #888;
+            text-transform: uppercase;
+            margin-bottom: 5px;
+        }
+        
+        .stat-value {
+            font-size: 28px;
+            font-weight: bold;
+            color: #2d8cff;
+        }
+        
+        .stat-value.lives {
+            color: #ff6b6b;
+        }
+        
+        .volume-bar {
+            width: 100%;
+            height: 20px;
+            background: #333;
+            border-radius: 10px;
+            overflow: hidden;
+            margin-top: 10px;
+        }
+        
+        .volume-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #00ff88, #ffff00, #ff4444);
+            width: 0%;
+            transition: width 0.1s;
+            border-radius: 10px;
+        }
+        
+        .start-screen, .game-over-screen {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.95);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            z-index: 100;
+        }
+        
+        .game-over-screen {
+            display: none;
+        }
+        
+        .title {
+            font-size: 48px;
+            margin-bottom: 20px;
+            text-align: center;
+            background: linear-gradient(45deg, #ff6b6b, #ffd93d, #6bcb77, #4d96ff);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            animation: rainbow 3s linear infinite;
+        }
+        
+        @keyframes rainbow {
+            0% { filter: hue-rotate(0deg); }
+            100% { filter: hue-rotate(360deg); }
+        }
+        
+        .rules {
+            max-width: 500px;
+            text-align: center;
+            margin-bottom: 30px;
+            line-height: 1.8;
+            color: #ccc;
+        }
+        
+        .rules span {
+            color: #00ff88;
+            font-weight: bold;
+        }
+        
+        .btn {
+            padding: 15px 50px;
+            font-size: 20px;
+            border: none;
+            border-radius: 30px;
+            cursor: pointer;
+            background: linear-gradient(45deg, #2d8cff, #00c851);
+            color: #fff;
+            font-weight: bold;
+            transition: all 0.3s;
+        }
+        
+        .btn:hover {
+            transform: scale(1.1);
+            box-shadow: 0 0 30px rgba(45, 140, 255, 0.5);
+        }
+        
+        .caught-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(255, 0, 0, 0.3);
+            display: none;
+            z-index: 50;
+            animation: flash 0.5s;
+        }
+        
+        @keyframes flash {
+            0%, 100% { opacity: 0; }
+            50% { opacity: 1; }
+        }
+        
+        .teacher-speech {
+            position: absolute;
+            top: 10px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: #fff;
+            color: #333;
+            padding: 10px 20px;
+            border-radius: 20px;
+            font-size: 14px;
+            max-width: 80%;
+            text-align: center;
+            opacity: 0;
+            transition: opacity 0.3s;
+        }
+        
+        .teacher-speech.show {
+            opacity: 1;
+        }
+        
+        .mute-icon {
+            position: absolute;
+            bottom: 10px;
+            right: 10px;
+            font-size: 24px;
+        }
+        
+        .final-score {
+            font-size: 72px;
+            color: #ffd93d;
+            margin: 20px 0;
+        }
+    </style>
+</head>
+<body>
+    <div class="start-screen" id="startScreen">
+        <div class="title">🎤 ОРИ НА УРОКЕ 🎤</div>
+        <div class="rules">
+            <p>📚 Ты на уроке с репетитором в Zoom...</p>
+            <p>😈 Твоя задача - <span>ОРАТЬ В МИКРОФОН</span> когда репетитор отвернулся!</p>
+            <p>👀 Но молчи, когда он смотрит на тебя!</p>
+            <p>💀 3 раза попадёшься - ИГРА ОКОНЧЕНА!</p>
+            <br>
+            <p>🟢 Зелёный статус = МОЖНО ОРАТЬ</p>
+            <p>🔴 Красный статус = МОЛЧИ!</p>
+        </div>
+        <button class="btn" onclick="startGame()">🎮 НАЧАТЬ ОРАТЬ!</button>
+    </div>
+    
+    <div class="game-over-screen" id="gameOverScreen">
+        <div class="title">😱 ТЕБЯ СПАЛИЛИ!</div>
+        <p>Репетитор позвонил маме...</p>
+        <div class="final-score" id="finalScore">0</div>
+        <p>очков</p>
+        <br>
+        <button class="btn" onclick="restartGame()">🔄 ЕЩЁ РАЗ!</button>
+    </div>
+    
+    <div class="caught-overlay" id="caughtOverlay"></div>
+    
+    <div class="zoom-header">
+        <div class="zoom-logo">📹 Zoom</div>
+        <div class="meeting-info">Урок математики | 🔴 REC</div>
+    </div>
+    
+    <div class="game-container">
+        <div class="video-grid">
+            <div class="video-box teacher-box">
+                <div class="status-indicator safe" id="status">ОРИ! 🔊</div>
+                <div class="teacher-speech" id="teacherSpeech">Так, кто тут шумит?!</div>
+                <div class="teacher-avatar" id="teacherAvatar">👩‍🏫</div>
+                <div class="name-tag">📚 Марья Ивановна (репетитор)</div>
+            </div>
+            <div class="video-box student-box" id="studentBox">
+                <div class="student-avatar">😇</div>
+                <div class="name-tag">🎮 Ты</div>
+                <div class="mute-icon" id="muteIcon">🔇</div>
+            </div>
+        </div>
+        
+        <div class="game-panel">
+            <div class="stat-box">
+                <div class="stat-label">Очки за ор</div>
+                <div class="stat-value" id="score">0</div>
+            </div>
+            <div class="stat-box">
+                <div class="stat-label">Громкость</div>
+                <div class="volume-bar">
+                    <div class="volume-fill" id="volumeFill"></div>
+                </div>
+            </div>
+            <div class="stat-box">
+                <div class="stat-label">Жизни</div>
+                <div class="stat-value lives" id="lives">❤️❤️❤️</div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let audioContext;
+        let analyser;
+        let microphone;
+        let isPlaying = false;
+        let score = 0;
+        let lives = 3;
+        let teacherLooking = false;
+        let gameLoop;
+        let lookTimer;
+        
+        const teacherPhrases = [
+            "Кто там шумит?! 😡",
+            "Я всё слышу! 👂",
+            "Выключи микрофон! 🔇", 
+            "Тише на уроке! 🤫",
+            "Сейчас маме позвоню! 📞",
+            "Дневник на стол! 📕",
+            "Два балла! ✌️",
+            "Вон из класса! 🚪"
+        ];
+        
+        async function initAudio() {
+            try {
+                const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+                audioContext = new (window.AudioContext || window.webkitAudioContext)();
+                analyser = audioContext.createAnalyser();
+                microphone = audioContext.createMediaStreamSource(stream);
+                microphone.connect(analyser);
+                analyser.fftSize = 256;
+                return true;
+            } catch (err) {
+                alert('Нужен доступ к микрофону чтобы орать! 🎤');
+                return false;
+            }
+        }
+        
+        function getVolume() {
+            const dataArray = new Uint8Array(analyser.frequencyBinCount);
+            analyser.getByteFrequencyData(dataArray);
+            let sum = 0;
+            for (let i = 0; i < dataArray.length; i++) {
+                sum += dataArray[i];
+            }
+            return sum / dataArray.length / 255;
+        }
+        
+        function updateTeacherState() {
+            if (!isPlaying) return;
+            
+            // Случайное время между поворотами (2-5 сек)
+            const lookTime = Math.random() * 3000 + 2000;
+            const awayTime = Math.random() * 4000 + 2000;
+            
+            teacherLooking = !teacherLooking;
+            
+            const avatar = document.getElementById('teacherAvatar');
+            const status = document.getElementById('status');
+            
+            if (teacherLooking) {
+                avatar.className = 'teacher-avatar looking';
+                status.textContent = 'МОЛЧИ! 🤫';
+                status.className = 'status-indicator danger';
+                lookTimer = setTimeout(updateTeacherState, lookTime);
+            } else {
+                avatar.className = 'teacher-avatar away';
+                status.textContent = 'ОРИ! 🔊';
+                status.className = 'status-indicator safe';
+                lookTimer = setTimeout(updateTeacherState, awayTime);
+            }
+        }
+        
+        function showCaught() {
+            const overlay = document.getElementById('caughtOverlay');
+            const speech = document.getElementById('teacherSpeech');
+            
+            overlay.style.display = 'block';
+            speech.textContent = teacherPhrases[Math.floor(Math.random() * teacherPhrases.length)];
+            speech.className = 'teacher-speech show';
+            
+            setTimeout(() => {
+                overlay.style.display = 'none';
+                speech.className = 'teacher-speech';
+            }, 800);
+        }
+        
+        function updateGame() {
+            if (!isPlaying) return;
+            
+            const volume = getVolume();
+            const volumePercent = Math.min(volume * 300, 100);
+            
+            document.getElementById('volumeFill').style.width = volumePercent + '%';
+            
+            const studentBox = document.getElementById('studentBox');
+            const muteIcon = document.getElementById('muteIcon');
+            
+            const isLoud = volume > 0.15; // Порог громкости
+            
+            if (isLoud) {
+                studentBox.className = 'video-box student-box speaking';
+                muteIcon.textContent = '🔊';
+                
+                if (teacherLooking) {
+                    // Попался!
+                    lives--;
+                    updateLives();
+                    showCaught();
+                    
+                    if (lives <= 0) {
+                        gameOver();
+                        return;
+                    }
+                } else {
+                    // Орём безнаказанно - получаем очки!
+                    score += Math.floor(volume * 10);
+                    document.getElementById('score').textContent = score;
+                }
+            } else {
+                studentBox.className = 'video-box student-box';
+                muteIcon.textContent = '🔇';
+            }
+            
+            gameLoop = requestAnimationFrame(updateGame);
+        }
+        
+        function updateLives() {
+            const hearts = '❤️'.repeat(lives) + '🖤'.repeat(3 - lives);
+            document.getElementById('lives').textContent = hearts;
+        }
+        
+        function gameOver() {
+            isPlaying = false;
+            clearTimeout(lookTimer);
+            cancelAnimationFrame(gameLoop);
+            
+            document.getElementById('finalScore').textContent = score;
+            document.getElementById('gameOverScreen').style.display = 'flex';
+        }
+        
+        async function startGame() {
+            const success = await initAudio();
+            if (!success) return;
+            
+            document.getElementById('startScreen').style.display = 'none';
+            
+            isPlaying = true;
+            score = 0;
+            lives = 3;
+            teacherLooking = false;
+            
+            document.getElementById('score').textContent = '0';
+            updateLives();
+            
+            // Начинаем с того что репетитор отвернулся
+            document.getElementById('teacherAvatar').className = 'teacher-avatar away';
+            document.getElementById('status').textContent = 'ОРИ! 🔊';
+            document.getElementById('status').className = 'status-indicator safe';
+            
+            setTimeout(updateTeacherState, 3000);
+            updateGame();
+        }
+        
+        function restartGame() {
+            document.getElementById('gameOverScreen').style.display = 'none';
+            startGame();
+        }
+    </script>
+</body>
+</html>
